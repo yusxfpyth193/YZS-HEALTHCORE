@@ -1,0 +1,29 @@
+---
+- name: Instalar paquetes base de seguridad y administración
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+      - unattended-upgrades
+      - curl
+    state: present
+    update_cache: true
+
+- name: Asegurar endurecimiento de SSH (sin root ni contraseñas)
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    validate: "/usr/sbin/sshd -t -f %s"
+  loop:
+    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
+    - { regexp: '^#?PubkeyAuthentication', line: 'PubkeyAuthentication yes' }
+  notify: Reiniciar SSH
+
+- name: Permitir SSH exclusivamente desde la VLAN de Gestión (10.10.99.0/24)
+  community.general.ufw:
+    rule: allow
+    port: '22'
+    proto: tcp
+    src: 10.10.99.0/24

@@ -1,1 +1,6 @@
-
+---
+- name: Aplicar configuración base y seguridad SSH en nodos remotos
+  hosts: servidores_remotos
+  become: true
+  roles:
+    - seguridad_base
