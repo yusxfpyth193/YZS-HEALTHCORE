@@ -1,0 +1,89 @@
+---
+- name: Instalar dependencias previas para repositorio oficial de MySQL
+  ansible.builtin.apt:
+    name:
+      - curl
+      - gnupg
+      - ca-certificates
+      - debconf-utils
+      - python3-pymysql
+    state: present
+
+- name: Descargar paquete libaio1 compatible con MySQL 8.4 en Debian 13
+  ansible.builtin.get_url:
+    url: http://deb.debian.org/debian/pool/main/liba/libaio/libaio1_0.3.113-4_amd64.deb
+    dest: /tmp/libaio1.deb
+    mode: '0644'
+
+- name: Instalar dependencia libaio1 en srv-db-core
+  ansible.builtin.apt:
+    deb: /tmp/libaio1.deb
+
+- name: Eliminar clave GPG caducada de MySQL si existe
+  ansible.builtin.file:
+    path: /usr/share/keyrings/mysql-archive-keyring.gpg
+    state: absent
+
+- name: Añadir repositorio oficial de MySQL 8.4 LTS (repo.mysql.com)
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/mysql.list
+    content: |
+      deb [trusted=yes] http://repo.mysql.com/apt/debian/ bookworm mysql-8.4-lts
+      deb [trusted=yes] http://repo.mysql.com/apt/debian/ bookworm mysql-tools
+    mode: '0644'
+
+- name: Actualizar caché de paquetes con el repositorio de MySQL
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Instalar MySQL Community Server de forma desatendida
+  ansible.builtin.shell: DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-community-server
+  args:
+    creates: /usr/sbin/mysqld
+
+- name: Asegurar que el servicio MySQL está iniciado y habilitado
+  ansible.builtin.service:
+    name: mysql
+    state: started
+    enabled: yes
+
+- name: Configurar dirección de escucha en VLAN 20 (10.10.20.10)
+  ansible.builtin.template:
+    src: mysqld.cnf.j2
+    dest: /etc/mysql/mysql.conf.d/mysqld.cnf
+    mode: '0644'
+  notify: Reiniciar MySQL
+
+- name: Aplicar reinicio inmediato si cambió bind-address
+  ansible.builtin.meta: flush_handlers
+
+- name: Endurecer MySQL, crear BD y usuario restringido a srv-app-web
+  ansible.builtin.shell: |
+    mysql -u root <<'EOF'
+    DELETE FROM mysql.user WHERE User='';
+    DELETE FROM mysql.user WHERE User='root' AND Host NOT IN ('localhost', '127.0.0.1', '::1');
+    DROP DATABASE IF EXISTS test;
+    DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';
+    CREATE DATABASE IF NOT EXISTS yzs_healthcore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE USER IF NOT EXISTS 'healthcore_app'@'10.10.10.10' IDENTIFIED BY 'HealthCore_DB_2026!';
+    GRANT SELECT, INSERT, UPDATE, DELETE ON yzs_healthcore.* TO 'healthcore_app'@'10.10.10.10';
+    FLUSH PRIVILEGES;
+    EOF
+  changed_when: false
+
+- name: Copiar esquema SQL inicial al servidor
+  ansible.builtin.copy:
+    src: schema.sql
+    dest: /tmp/yzs_schema.sql
+    mode: '0600'
+
+- name: Importar tablas y datos clínicos iniciales
+  ansible.builtin.shell: mysql -u root yzs_healthcore < /tmp/yzs_schema.sql
+  changed_when: false
+
+- name: Permitir tráfico MySQL (3306) en UFW solo desde srv-app-web (10.10.10.10)
+  community.general.ufw:
+    rule: allow
+    port: '3306'
+    proto: tcp
+    src: 10.10.10.10

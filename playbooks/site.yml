@@ -10,3 +10,9 @@
   become: yes
   roles:
     - servidor_web
+
+- name: Desplegar base de datos relacional en srv-db-core
+  hosts: srv-db-core
+  become: yes
+  roles:
+    - base_datos
