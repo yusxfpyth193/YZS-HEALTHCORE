@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YZS HealthCore - Portal Clínico</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f9; color: #1e293b; margin: 0; padding: 40px; }
+        .card { max-width: 700px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-top: 6px solid #10b981; }
+        h1 { color: #0f172a; margin-top: 0; }
+        .badge { display: inline-block; background: #d1fae5; color: #065f46; padding: 5px 12px; border-radius: 20px; font-weight: bold; font-size: 0.9em; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        td:first-child { font-weight: bold; color: #475569; width: 40%; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="badge">CONEXIÓN SEGURA TLS/HTTPS ACTIVA</span>
+        <h1>YZS HealthCore</h1>
+        <p>Infraestructura segura y tecnología preparada para la gestión de clínicas privadas.</p>
+        <table>
+            <tr><td>Servidor Web:</td><td>Apache HTTP Server (Debian 13)</td></tr>
+            <tr><td>Nodo activo:</td><td>{{ ansible_hostname }}</td></tr>
+            <tr><td>Dirección IP (VLAN 10):</td><td>{{ ansible_default_ipv4.address }}</td></tr>
+            <tr><td>Estado del servicio:</td><td>Operativo y desplegado vía Ansible</td></tr>
+        </table>
+    </div>
+</body>
+</html>

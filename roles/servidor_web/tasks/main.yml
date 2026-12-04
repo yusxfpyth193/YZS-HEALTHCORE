@@ -1,0 +1,73 @@
+---
+- name: Instalar Apache HTTP Server y OpenSSL
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - openssl
+    state: present
+
+- name: Generar certificado TLS/SSL autofirmado para YZS HealthCore
+  ansible.builtin.command: >
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048
+    -keyout /etc/ssl/private/yzs-healthcore.key
+    -out /etc/ssl/certs/yzs-healthcore.crt
+    -subj "/C=ES/ST=Valencia/L=Valencia/O=YZS HealthCore/OU=IT/CN=healthcore.local"
+  args:
+    creates: /etc/ssl/certs/yzs-healthcore.crt
+  notify: Reiniciar Apache
+
+- name: Activar módulos SSL y Rewrite en Apache
+  community.general.apache2_module:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - ssl
+    - rewrite
+  notify: Reiniciar Apache
+
+- name: Crear directorio raíz de la web YZS HealthCore
+  ansible.builtin.file:
+    path: /var/www/yzs-healthcore
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+
+- name: Desplegar página principal index.html
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/yzs-healthcore/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Configurar VirtualHost HTTPS de YZS HealthCore
+  ansible.builtin.template:
+    src: yzs-healthcore-ssl.conf.j2
+    dest: /etc/apache2/sites-available/yzs-healthcore-ssl.conf
+    mode: '0644'
+  notify: Reiniciar Apache
+
+- name: Desactivar sitio por defecto (000-default) y activar YZS HealthCore
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - a2dissite 000-default.conf
+    - a2ensite yzs-healthcore-ssl.conf
+  register: apache_sites
+  changed_when: "'Enabling site' in apache_sites.stdout or 'Site 000-default disabled' in apache_sites.stdout"
+  notify: Reiniciar Apache
+
+- name: Permitir tráfico HTTP (80) y HTTPS (443) en UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - '80'
+    - '443'
+
+- name: Asegurar que el servicio Apache2 está iniciado y habilitado
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: yes

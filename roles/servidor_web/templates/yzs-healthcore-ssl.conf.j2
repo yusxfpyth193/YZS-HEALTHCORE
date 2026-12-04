@@ -1,0 +1,24 @@
+<VirtualHost *:80>
+    ServerName healthcore.local
+    Redirect permanent / https://10.10.10.10/
+</VirtualHost>
+
+<IfModule mod_ssl.c>
+    <VirtualHost *:443>
+        ServerName healthcore.local
+        DocumentRoot /var/www/yzs-healthcore
+
+        SSLEngine on
+        SSLCertificateFile /etc/ssl/certs/yzs-healthcore.crt
+        SSLCertificateKeyFile /etc/ssl/private/yzs-healthcore.key
+
+        <Directory /var/www/yzs-healthcore>
+            Options -Indexes +FollowSymLinks
+            AllowOverride None
+            Require all granted
+        </Directory>
+
+        ErrorLog ${APACHE_LOG_DIR}/yzs-error.log
+        CustomLog ${APACHE_LOG_DIR}/yzs-access.log combined
+    </VirtualHost>
+</IfModule>

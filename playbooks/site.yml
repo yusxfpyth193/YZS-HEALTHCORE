@@ -1,6 +1,12 @@
 ---
-- name: Aplicar configuración base y seguridad SSH en nodos remotos
+- name: Aplicar configuracion base y seguridad SSH en nodos remotos
   hosts: servidores_remotos
-  become: true
+  become: yes
   roles:
     - seguridad_base
+
+- name: Desplegar servidor web Apache con HTTPS en srv-app-web
+  hosts: srv-app-web
+  become: yes
+  roles:
+    - servidor_web
