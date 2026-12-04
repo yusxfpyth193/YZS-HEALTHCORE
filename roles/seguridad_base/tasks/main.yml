@@ -27,3 +27,9 @@
     port: '22'
     proto: tcp
     src: 10.10.99.0/24
+
+- name: Activar cortafuegos UFW con politica por defecto denegar entrada
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
