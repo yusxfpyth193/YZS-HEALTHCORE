@@ -1,0 +1,36 @@
+---
+- name: Instalar borgbackup en el nodo de gestion
+  ansible.builtin.apt:
+    name: borgbackup
+    state: present
+    update_cache: yes
+
+- name: Crear directorio base del repositorio Borg Backup
+  ansible.builtin.file:
+    path: /var/backups/yzs-borg-repo
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Inicializar repositorio Borg cifrado (repokey-blake2) si no existe
+  ansible.builtin.shell: |
+    export BORG_PASSPHRASE="{{ borg_passphrase }}"
+    borg init --encryption=repokey-blake2 /var/backups/yzs-borg-repo
+  args:
+    creates: /var/backups/yzs-borg-repo/config
+
+- name: Desplegar script Bash automatizado de copia de seguridad
+  ansible.builtin.template:
+    src: yzs-backup.sh.j2
+    dest: /usr/local/sbin/yzs-backup.sh
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Programar ejecucion diaria de Borg Backup via cron (02:30 AM)
+  ansible.builtin.cron:
+    name: "Copia de seguridad diaria YZS-HEALTHCORE con Borg"
+    minute: "30"
+    hour: "2"
+    job: "/usr/local/sbin/yzs-backup.sh >> /var/log/yzs-borg-backup.log 2>&1"

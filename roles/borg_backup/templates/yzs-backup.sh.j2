@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export BORG_REPO="/var/backups/yzs-borg-repo"
+export BORG_PASSPHRASE="{{ borg_passphrase }}"
+FECHA=$(date +%Y-%m-%d_%H-%M-%S)
+TMP_DIR="/tmp/yzs_backup_${FECHA}"
+
+mkdir -p "${TMP_DIR}"
+trap 'rm -rf "${TMP_DIR}"' EXIT
+
+# 1. Volcado consistente de la base de datos clinica en srv-db-core
+ssh -o BatchMode=yes -o StrictHostKeyChecking=no sysadmin@10.10.20.10 \
+  "sudo /usr/bin/mysqldump --single-transaction yzs_healthcore" \
+  > "${TMP_DIR}/yzs_healthcore_db.sql"
+
+# 2. Respaldo de configuracion web de srv-app-web
+ssh -o BatchMode=yes -o StrictHostKeyChecking=no sysadmin@10.10.10.10 \
+  "tar -czf - /var/www/html /etc/apache2/sites-available" \
+  > "${TMP_DIR}/srv-app-web_web.tar.gz"
+
+# 3. Crear archivo deduplicado y cifrado en Borg Backup
+borg create --stats --compression lz4 \
+  "::yzs-full-${FECHA}" \
+  "${TMP_DIR}" \
+  /home/sysadmin/YZS-HEALTHCORE \
+  /etc/prometheus/prometheus.yml
+
+# 4. Aplicar politica de retencion (7 diarios, 4 semanales)
+borg prune --list --keep-daily=7 --keep-weekly=4 "${BORG_REPO}"

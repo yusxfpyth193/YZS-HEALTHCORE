@@ -87,3 +87,13 @@
     port: '3306'
     proto: tcp
     src: 10.10.10.10
+
+- name: Permitir ejecucion sin contraseña de mysqldump para copias Borg automatizadas
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/yzs-backup
+    content: |
+      sysadmin ALL=(root) NOPASSWD: /usr/bin/mysqldump
+    owner: root
+    group: root
+    mode: '0440'
+    validate: 'visudo -cf %s'
