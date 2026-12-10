@@ -1,0 +1,73 @@
+---
+- name: Instalar dependencias previas para repositorio de Grafana OSS
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - wget
+      - gnupg
+    state: present
+    update_cache: yes
+
+- name: Crear directorio /etc/apt/keyrings
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Descargar clave GPG oficial de Grafana OSS
+  ansible.builtin.shell: |
+    wget -q -O - https://apt.grafana.com/gpg.key | gpg --dearmor --yes -o /etc/apt/keyrings/grafana.gpg
+    chmod a+r /etc/apt/keyrings/grafana.gpg
+  args:
+    creates: /etc/apt/keyrings/grafana.gpg
+
+- name: Añadir repositorio oficial de Grafana OSS
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/grafana.list
+    content: |
+      deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main
+    mode: '0644'
+
+- name: Instalar Grafana OSS
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+    update_cache: yes
+
+- name: Crear directorio /var/lib/grafana/dashboards
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: '0755'
+
+- name: Configurar Data Source Prometheus en Grafana
+  ansible.builtin.template:
+    src: datasource-prometheus.yml.j2
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: grafana
+    mode: '0640'
+
+- name: Configurar proveedor de dashboards en Grafana
+  ansible.builtin.template:
+    src: dashboard-provider.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/yzs.yml
+    owner: root
+    group: grafana
+    mode: '0640'
+
+- name: Desplegar dashboard JSON de disponibilidad y consumo
+  ansible.builtin.copy:
+    src: yzs-healthcore-dashboard.json
+    dest: /var/lib/grafana/dashboards/yzs-healthcore-dashboard.json
+    owner: grafana
+    group: grafana
+    mode: '0644'
+
+- name: Habilitar e iniciar el servicio grafana-server
+  ansible.builtin.service:
+    name: grafana-server
+    state: restarted
+    enabled: yes

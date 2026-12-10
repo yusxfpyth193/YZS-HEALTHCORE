@@ -19,8 +19,9 @@
   roles:
     - base_datos
 
-- name: Desplegar servidor central de metricas Prometheus en srv-mgmt-mon
+- name: Desplegar pila de monitorizacion centralizada (Prometheus y Grafana OSS) en srv-mgmt-mon
   hosts: gestion
   become: yes
   roles:
     - prometheus_central
+    - grafana_oss
