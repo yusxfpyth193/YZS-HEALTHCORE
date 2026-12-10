@@ -1,9 +1,10 @@
 ---
-- name: Aplicar configuracion base y seguridad SSH en nodos remotos
+- name: Aplicar configuracion base, seguridad SSH y exportador de metricas en nodos remotos
   hosts: servidores_remotos
   become: yes
   roles:
     - seguridad_base
+    - node_exporter
 
 - name: Desplegar servidor web Apache y Docker Engine en srv-app-web
   hosts: srv-app-web
@@ -17,3 +18,9 @@
   become: yes
   roles:
     - base_datos
+
+- name: Desplegar servidor central de metricas Prometheus en srv-mgmt-mon
+  hosts: gestion
+  become: yes
+  roles:
+    - prometheus_central

@@ -1,0 +1,25 @@
+---
+- name: Instalar Prometheus y Node Exporter local en srv-mgmt-mon
+  ansible.builtin.apt:
+    name:
+      - prometheus
+      - prometheus-node-exporter
+    state: present
+    update_cache: yes
+
+- name: Desplegar configuracion de scraping de Prometheus
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: prometheus
+    mode: '0644'
+
+- name: Reiniciar y habilitar prometheus y prometheus-node-exporter
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+    enabled: yes
+  loop:
+    - prometheus-node-exporter
+    - prometheus
