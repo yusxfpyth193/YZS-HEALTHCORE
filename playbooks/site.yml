@@ -5,11 +5,12 @@
   roles:
     - seguridad_base
 
-- name: Desplegar servidor web Apache con HTTPS en srv-app-web
+- name: Desplegar servidor web Apache y Docker Engine en srv-app-web
   hosts: srv-app-web
   become: yes
   roles:
     - servidor_web
+    - docker_engine
 
 - name: Desplegar base de datos relacional en srv-db-core
   hosts: srv-db-core
