@@ -1,10 +1,11 @@
 ---
-- name: Aplicar configuracion base, seguridad SSH y exportador de metricas en nodos remotos
+- name: Aplicar configuracion base, seguridad SSH, exportador y Green IT en nodos remotos
   hosts: servidores_remotos
   become: yes
   roles:
     - seguridad_base
     - node_exporter
+    - green_it
 
 - name: Desplegar servidor web Apache y Docker Engine en srv-app-web
   hosts: srv-app-web
@@ -19,10 +20,11 @@
   roles:
     - base_datos
 
-- name: Desplegar pila de monitorizacion centralizada y copias Borg en srv-mgmt-mon
+- name: Desplegar monitorizacion centralizada, copias Borg y Green IT en srv-mgmt-mon
   hosts: gestion
   become: yes
   roles:
     - prometheus_central
     - grafana_oss
     - borg_backup
+    - green_it

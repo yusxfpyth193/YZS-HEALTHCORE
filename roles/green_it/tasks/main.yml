@@ -1,0 +1,23 @@
+---
+- name: Limpiar cache de paquetes APT huerfanos y temporales (Green IT - Storage)
+  ansible.builtin.apt:
+    autoremove: yes
+    autoclean: yes
+
+- name: Limitar consumo de almacenamiento de logs del sistema (journald MaxUse=100M)
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/journald.conf
+    regexp: '^#?SystemMaxUse='
+    line: 'SystemMaxUse=100M'
+    state: present
+
+- name: Limitar retencion temporal de logs del sistema (journald MaxRetentionSec=7day)
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/journald.conf
+    regexp: '^#?MaxRetentionSec='
+    line: 'MaxRetentionSec=7day'
+    state: present
+
+- name: Aplicar politica de limpieza inmediata en systemd-journald
+  ansible.builtin.shell: journalctl --vacuum-size=100M --vacuum-time=7d
+  changed_when: false
