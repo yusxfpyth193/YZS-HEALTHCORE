@@ -1,10 +1,14 @@
 ---
-- name: Instalar Apache HTTP Server y OpenSSL
+- name: Instalar Apache HTTP Server, PHP, conector MySQL y OpenSSL
   ansible.builtin.apt:
     name:
       - apache2
+      - php
+      - libapache2-mod-php
+      - php-mysql
       - openssl
     state: present
+    update_cache: yes
 
 - name: Generar certificado TLS/SSL autofirmado para YZS HealthCore
   ansible.builtin.command: >
@@ -33,13 +37,24 @@
     group: www-data
     mode: '0755'
 
-- name: Desplegar página principal index.html
-  ansible.builtin.template:
-    src: index.html.j2
-    dest: /var/www/yzs-healthcore/index.html
+- name: Eliminar página estática antigua index.html si existe
+  ansible.builtin.file:
+    path: /var/www/yzs-healthcore/index.html
+    state: absent
+
+- name: Desplegar aplicación web corporativa y consola clínica en tiempo real (PHP)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/var/www/yzs-healthcore/{{ item }}"
     owner: www-data
     group: www-data
     mode: '0644'
+  loop:
+    - db_config.php
+    - api_telemetria.php
+    - index.php
+    - panel.php
+  notify: Reiniciar Apache
 
 - name: Configurar VirtualHost HTTPS de YZS HealthCore
   ansible.builtin.template:
